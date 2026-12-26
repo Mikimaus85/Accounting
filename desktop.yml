@@ -1,0 +1,33 @@
+# Baut die Programme für Linux und Windows aus dem jeweils neuesten Stand beider Web-Apps.
+# Start: Actions → "Desktop-Programme bauen" → Run workflow. Ergebnis: rechts unter "Releases".
+name: Desktop-Programme bauen
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      max-parallel: 1
+      matrix:
+        include:
+          - {id: trockenbau, repo: trockenbau}
+          - {id: geldverteiler, repo: Geldverteiler}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: sudo apt-get update && sudo apt-get install -y nsis imagemagick
+      - run: git clone --depth 1 "https://github.com/${{ github.repository_owner }}/${{ matrix.repo }}.git" /tmp/web
+      - run: npm install
+      - run: bash bauen.sh ${{ matrix.id }} /tmp/web
+        env: {CSC_IDENTITY_AUTO_DISCOVERY: "false"}
+      - name: Als Release veröffentlichen
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          v=$(node -p "require('./out/${{ matrix.id }}/package.json').version")
+          t=${{ matrix.id }}-$v
+          gh release view "$t" >/dev/null 2>&1 || gh release create "$t" --title "${{ matrix.id }} $v" --notes "Programme für Windows (.exe) und Linux (.deb, .AppImage)"
+          gh release upload "$t" out/${{ matrix.id }}/dist/*.exe out/${{ matrix.id }}/dist/*.deb out/${{ matrix.id }}/dist/*.AppImage --clobber
