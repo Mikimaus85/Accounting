@@ -1,14 +1,16 @@
 # Desktop-Programme: Trockenbau Geldverteiler und Mein Geldverteiler
 
-© 2026 Miroslav Bojanic · alle Rechte vorbehalten
+Stand 27.12.2026: Trockenbau 2.21.0, Mein Geldverteiler 61 · © 2026 Miroslav Bojanic · alle Rechte vorbehalten
 
-## Installieren
+## Installieren und aktualisieren
 
-**Windows 10/11:** `…_Windows_Setup_….exe` doppelklicken. Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“ (das Programm ist nicht signiert).
+**Windows 10/11:** `Windows_Setup.exe` doppelklicken. Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“ (das Programm ist nicht signiert).
 
 **Linux Ubuntu, Mint, Debian:** `.deb` doppelklicken oder `sudo apt install ./Datei.deb`
 
 **Anderes Linux:** `.AppImage` → Rechtsklick → Eigenschaften → „Als Programm ausführen“ erlauben, dann doppelklicken.
+
+**Update:** vorher in der App eine Komplettsicherung machen, dann die neue Datei einfach über die alte Version installieren. Die Daten liegen getrennt vom Programm und bleiben erhalten.
 
 ## Daten übernehmen
 
@@ -27,6 +29,14 @@ Die vorhandene Adresse stehen lassen. Die Client-ID ist dieselbe wie auf dem iPh
 
 PDF, ZIP und CSV landen automatisch unter Dokumente → Name der App, sortiert in Ordner wie 01_Sicherungen oder 03_Ausgangsrechnungen. Ändern: Menü Datei.
 
+## E-Mail mit Anhang
+
+„Per E-Mail“ öffnet den fertigen Entwurf mit Anhang im Mailprogramm des Rechners. Gesendet wird erst dort. Zeigt das Mailprogramm ihn als empfangene Nachricht an (zum Beispiel Thunderbird): „Als neu bearbeiten“ wählen (Strg + E). Ohne Mailprogramm liegt der Entwurf im Ordner E-Mail_Entwuerfe.
+
+## Automatische Sicherung
+
+Nach dem Benutzen legt das Programm von selbst eine verschlüsselte `sicherung_JJJJMMTT_HHMMUhr.zip` ab: Dokumente → Name der App → Sicherungsordner → `Automatisch`. Dieser Ordner liegt auf derselben Festplatte, also regelmäßig auf einen USB-Stick oder in eine Cloud kopieren.
+
 ## Selbst bauen über GitHub
 
 1. Neues Repository `desktop` anlegen und alle Dateien hochladen.
@@ -39,9 +49,9 @@ Der Bau holt sich immer den neuesten Stand aus `trockenbau` und `Geldverteiler`.
 
 | Datei | Wofür |
 |---|---|
-| main.js | Fenster, Menü, Google-Anmeldung, Speichern |
+| main.js | Fenster, Menü, Google-Anmeldung, Speichern, E-Mail-Entwurf |
 | ablage.js | welche Datei in welchen Ordner kommt |
-| preload.js | Meldung „Gespeichert“ |
+| preload.js | Meldung „Gespeichert“ und Brücke für die automatische Sicherung |
 | prepare.js | holt die Web-App und passt sie für den Rechner an |
 | bauen.sh, windows-setup.nsi | bauen die Installationsdateien |
 | package.json | verwendete Werkzeuge |

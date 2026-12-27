@@ -1,6 +1,6 @@
 /* Desktop-Hülle für "Trockenbau Geldverteiler" und "Mein Geldverteiler" (Linux und Windows).
    Die App selbst liegt unverändert im Ordner app/ (Kopie aus GitHub, siehe prepare.js). */
-const {app,BrowserWindow,Menu,protocol,session,shell,dialog,Notification}=require('electron');
+const {app,BrowserWindow,Menu,protocol,session,shell,dialog,ipcMain,nativeTheme}=require('electron');
 const path=require('path'),fs=require('fs'),http=require('http');
 const CFG=JSON.parse(fs.readFileSync(path.join(__dirname,'desktop.json'),'utf8'));
 const {wohin,frei}=require('./ablage.js');
@@ -67,17 +67,30 @@ const istGoogle=u=>/^https:\/\/accounts\.google\.com\/o\/oauth2\//.test(u);
 const aussen=u=>{if(/^(https|mailto|tel):/i.test(u))shell.openExternal(u)};
 
 /* ---------- Dateien ablegen ---------- */
+const melden=m=>{if(win)win.webContents.send('gespeichert',m)};
+/* Fertiger E-Mail-Entwurf mit Anhang: gleich im Mailprogramm öffnen. Gesendet wird erst dort, von Hand. */
+async function mailAuf(p){const f=await shell.openPath(p).catch(()=>'x');melden({text:f?'E-Mail-Entwurf gespeichert, aber kein Mailprogramm gefunden. Ordner: '+path.dirname(p):'E-Mail-Entwurf wird im Mailprogramm geöffnet: '+path.basename(p)});if(f)shell.showItemInFolder(p)}
 function ablegen(ev,item){
- const name=item.getFilename(),fragen=!!opt().fragen;
+ const name=item.getFilename(),mail=/\.eml$/i.test(name),fragen=!!opt().fragen&&!mail;
  const ziel=path.join(basis(),wohin(CFG.id,name));
  try{fs.mkdirSync(ziel,{recursive:true});
   if(fragen)item.setSaveDialogOptions({defaultPath:path.join(ziel,name)});else item.setSavePath(frei(path.join(ziel,name)))
  }catch(e){item.setSaveDialogOptions({defaultPath:path.join(app.getPath('documents'),name)})}
  item.once('done',(e,st)=>{const p=item.getSavePath();
-  if(st==='completed'){setOpt({letzte:p});if(win)win.webContents.send('gespeichert',{name:path.basename(p),ordner:path.dirname(p)})}
+  if(st==='completed'){setOpt({letzte:p});if(mail)mailAuf(p);else melden({name:path.basename(p),ordner:path.dirname(p)})}
   else if(st!=='cancelled'||!fragen)dialog.showErrorBox('Nicht gespeichert','„'+name+'“ konnte nicht gespeichert werden.\n\nBitte prüfen, ob auf der Festplatte noch Platz ist und der Ordner beschreibbar ist:\n'+ziel);
-  else if(win)win.webContents.send('gespeichert',{abbruch:true,name})});
+  else melden({abbruch:true,name})});
 }
+/* Automatische Sicherung: nur eigene Seite, nur erlaubte Namen, immer derselbe Ordner. Es bleiben 20 je 24 Stunden, 30 Tage und 12 Monate. */
+ipcMain.handle('sichern',async(e,name,daten)=>{
+ if(!win||e.sender!==win.webContents||!e.senderFrame||!e.senderFrame.url.startsWith(ORIGIN+'/'))throw Error('nicht erlaubt');
+ if(!/^sicherung_\d{8}_\d{4}Uhr\.zip$/.test(String(name))||!(daten instanceof Uint8Array)||daten.length>1.5e9)throw Error('ungültig');
+ const dir=path.join(basis(),wohin(CFG.id,'X_Sicherung.zip'),'Automatisch'),ziel=path.join(dir,name),tmp=ziel+'.teil';
+ await fs.promises.mkdir(dir,{recursive:true});await fs.promises.writeFile(tmp,daten);await fs.promises.rename(tmp,ziel);
+ const L=(await fs.promises.readdir(dir)).filter(n=>/^sicherung_\d{8}_\d{4}Uhr\.zip$/.test(n)).sort().reverse(),tag={},mon={};
+ for(let i=0;i<L.length;i++){const n=L[i],z=+new Date(+n.slice(10,14),n.slice(14,16)-1,+n.slice(16,18),+n.slice(19,21),+n.slice(21,23)),alt=Date.now()-z,T=n.slice(10,18),M=n.slice(10,16);
+  const bleibt=i===0||(alt<864e5&&i<20)||(!tag[T]&&alt<31*864e5)||(!mon[M]&&alt<366*864e5);tag[T]=mon[M]=1;if(!bleibt)await fs.promises.unlink(path.join(dir,n)).catch(()=>{})}
+ return true});
 async function ordnerWaehlen(){const r=await dialog.showOpenDialog(win,{title:'Ordner für gespeicherte Dateien',defaultPath:basis(),properties:['openDirectory','createDirectory']});if(!r.canceled&&r.filePaths[0])setOpt({ordner:r.filePaths[0]})}
 async function ordnerAuf(){const b=basis();try{fs.mkdirSync(b,{recursive:true})}catch(e){}const f=await shell.openPath(b);if(f)dialog.showErrorBox('Ordner','Der Ordner lässt sich nicht öffnen:\n'+b)}
 
@@ -110,7 +123,7 @@ function start(){
  ses.on('will-download',ablegen);
  menue();
  const g=opt().fenster||{};
- win=new BrowserWindow({width:g.width||1200,height:g.height||860,x:g.x,y:g.y,minWidth:380,minHeight:500,show:false,title:CFG.name,icon:ICON,backgroundColor:'#f2f4f6',webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,plugins:true,spellcheck:false}});
+ win=new BrowserWindow({width:g.width||1200,height:g.height||860,x:g.x,y:g.y,minWidth:380,minHeight:500,show:false,title:CFG.name,icon:ICON,backgroundColor:nativeTheme.shouldUseDarkColors?'#0f1418':'#f2f4f6',webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,plugins:true,spellcheck:false}});
  if(g.max)win.maximize();
  win.once('ready-to-show',()=>win.show());
  win.on('page-title-updated',e=>e.preventDefault());
