@@ -1,6 +1,6 @@
 # Desktop-Programme: Trockenbau Geldverteiler und Mein Geldverteiler
 
-Stand 27.12.2026: Trockenbau 2.21.0, Mein Geldverteiler 61 · © 2026 Miroslav Bojanic · alle Rechte vorbehalten
+Stand 27.12.2026: Trockenbau 2.22.0, Mein Geldverteiler 62 · © 2026 Miroslav Bojanic · alle Rechte vorbehalten
 
 ## Installieren und aktualisieren
 

@@ -6,7 +6,7 @@ const A={trockenbau:{name:'Trockenbau Geldverteiler',exe:'trockenbau-geldverteil
  geldverteiler:{name:'Mein Geldverteiler',exe:'mein-geldverteiler',port:47116,appId:'de.bojanic.geldverteiler.desktop',desc:'Einnahmen, Ausgaben, Rücklagen und Rechnungen für Kleinunternehmen'}}[id];
 if(!A)throw Error('App unbekannt: '+id);
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(path.join(out,'app'),{recursive:true});
-const weg=/^(.*\.md|bild-.*\.jpg|build\.yml|package.*\.json|capacitor\.config\.json|werbung\.html|sw\.js|\..*)$/;
+const weg=/^(.*\.md|sbom\.json|PrivacyInfo\.xcprivacy|bild-.*\.jpg|build.*\.yml|package.*\.json|capacitor\.config\.json|werbung\.html|sw\.js|\..*)$/;
 for(const f of fs.readdirSync(src))if(!weg.test(f)&&fs.statSync(path.join(src,f)).isFile())fs.copyFileSync(path.join(src,f),path.join(out,'app',f));
 const I=path.join(out,'app','index.html');let h=fs.readFileSync(I,'utf8');
 const ersetze=(a,b,min)=>{const n=h.split(a).length-1;if(n<min)throw Error('Stelle nicht gefunden: '+a);h=h.split(a).join(b)};
